@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuss Buster 2000</title>
+    <meta
+      name="description"
+      content="Scan subtitle files for flagged language in your browser or download the desktop app."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero">
+        <p class="eyebrow">Browser Tool + Desktop Downloads</p>
+        <h1>Cuss Buster 2000</h1>
+        <p class="lede">
+          Upload an <code>.srt</code> or <code>.vtt</code> file, scan it in the browser, and download a masked report.
+        </p>
+        <div class="hero-actions">
+          <a class="action primary" href="https://github.com/MichaelBrandonFalk/CussBuster2000/releases/latest">Open Latest Release</a>
+          <a class="action secondary" href="https://github.com/MichaelBrandonFalk/CussBuster2000">View Source</a>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="panel upload-panel">
+          <div class="panel-heading">
+            <p class="kicker">1. Use In Browser</p>
+            <h2>Scan Subtitle File</h2>
+          </div>
+
+          <label class="dropzone" for="file-input" id="dropzone">
+            <input id="file-input" type="file" accept=".srt,.vtt,text/plain" />
+            <span class="drop-title">Drop subtitle files here</span>
+            <span class="drop-copy">or click to choose one from your machine</span>
+          </label>
+
+          <div class="current-file" id="current-file">No file selected.</div>
+
+          <button class="convert-button" id="scan-button" type="button">Run Browser Scan</button>
+
+          <p class="privacy-note">Files stay local. This page does not upload subtitle content.</p>
+        </div>
+
+        <div class="panel output-panel">
+          <div class="panel-heading">
+            <p class="kicker">2. Download Report</p>
+            <h2>Flagged Matches</h2>
+          </div>
+          <div id="results" class="results">
+            <div class="empty-state">
+              <p>Scan results will appear here.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="downloads">
+        <div class="panel">
+          <div class="panel-heading">
+            <p class="kicker">3. Select Version</p>
+            <h2>Downloads</h2>
+          </div>
+
+          <div class="download-grid">
+            <article class="download-card featured">
+              <p class="platform-label">Mac</p>
+              <h3>Apple Silicon</h3>
+              <p>For M1, M2, M3, and newer Macs.</p>
+              <a class="download-button" href="https://github.com/MichaelBrandonFalk/CussBuster2000/releases/latest/download/CussBuster2000-macos-arm64.zip">Download Mac</a>
+            </article>
+
+            <article class="download-card">
+              <p class="platform-label">Mac Intel</p>
+              <h3>Intel Build</h3>
+              <p>For older Intel-based Macs.</p>
+              <a class="download-button" href="https://github.com/MichaelBrandonFalk/CussBuster2000/releases/latest/download/CussBuster2000-macos-intel.zip">Download Mac Intel</a>
+            </article>
+
+            <article class="download-card">
+              <p class="platform-label">Windows</p>
+              <h3>Windows x64</h3>
+              <p>Standalone executable in a zip file.</p>
+              <a class="download-button" href="https://github.com/MichaelBrandonFalk/CussBuster2000/releases/latest/download/CussBuster2000-windows-x64.zip">Download Windows</a>
+            </article>
+          </div>
+        </div>
+
+        <div class="panel install-panel">
+          <div class="panel-heading">
+            <p class="kicker">4. Install</p>
+            <h2>Mac Install Help</h2>
+          </div>
+
+          <ol class="steps">
+            <li>Download the correct Mac zip and unzip it.</li>
+            <li>Drag <code>Cuss Buster 2000.app</code> into Applications.</li>
+            <li>Try opening it once.</li>
+            <li>If macOS blocks it, go to <code>System Settings &gt; Privacy &amp; Security</code> and click <code>Open Anyway</code>.</li>
+            <li>If needed, Control-click the app in Applications and choose <code>Open</code>.</li>
+          </ol>
+
+          <p class="install-note">
+            These builds are unsigned, so some Macs will show a warning the first time. Apple’s current guidance for
+            allowing an app is in
+            <a href="https://support.apple.com/en-lamr/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/26/mac/26">Open a Mac app from an unknown developer</a>.
+          </p>
+
+          <p class="install-note">
+            Windows: unzip the download, then open <code>Cuss Buster 2000.exe</code>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+  </html>
+
