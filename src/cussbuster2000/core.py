@@ -129,6 +129,32 @@ def load_subtitle(content: str) -> list[SubtitleEntry]:
     return entries
 
 
+def parse_custom_words(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    parts = re.split(r"[\n,]+", raw)
+    cleaned = [part.strip() for part in parts if part.strip()]
+    unique: list[str] = []
+    seen: set[str] = set()
+    for word in cleaned:
+        key = word.lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(word)
+    return unique
+
+
+def build_profane_pattern(extra_words: list[str] | None = None) -> re.Pattern[str]:
+    merged: list[str] = []
+    seen: set[str] = set()
+    for word in [*PROFANE_WORDS, *(extra_words or [])]:
+        key = word.lower()
+        if key not in seen:
+            seen.add(key)
+            merged.append(word)
+    return re.compile(r"\b(?:" + "|".join(map(re.escape, merged)) + r")\b", flags=re.IGNORECASE)
+
+
 def build_context(text: str, word: str) -> str:
     words = text.split()
     lowered = [normalize_token(token) for token in words]
@@ -146,10 +172,11 @@ def build_context(text: str, word: str) -> str:
     return " ".join(context_words)
 
 
-def scan_entries(entries: list[SubtitleEntry]) -> list[Match]:
+def scan_entries(entries: list[SubtitleEntry], extra_words: list[str] | None = None) -> list[Match]:
+    pattern = build_profane_pattern(extra_words)
     matches: list[Match] = []
     for entry in entries:
-        for found in PROFANE_PATTERN.finditer(entry.text):
+        for found in pattern.finditer(entry.text):
             word = found.group(0)
             matches.append(
                 Match(
@@ -173,14 +200,18 @@ def build_text_report(source_name: str, matches: list[Match]) -> str:
     return "\n".join(lines)
 
 
-def scan_content(content: str, source_name: str = "subtitle file") -> tuple[list[SubtitleEntry], list[Match], str]:
+def scan_content(
+    content: str,
+    source_name: str = "subtitle file",
+    extra_words: list[str] | None = None,
+) -> tuple[list[SubtitleEntry], list[Match], str]:
     entries = load_subtitle(content)
-    matches = scan_entries(entries)
+    matches = scan_entries(entries, extra_words=extra_words)
     report = build_text_report(source_name, matches)
     return entries, matches, report
 
 
-def scan_file(path: str | Path) -> tuple[list[SubtitleEntry], list[Match], str]:
+def scan_file(path: str | Path, extra_words: list[str] | None = None) -> tuple[list[SubtitleEntry], list[Match], str]:
     source = Path(path)
     content = source.read_text(encoding="utf-8", errors="ignore")
-    return scan_content(content, source.name)
+    return scan_content(content, source.name, extra_words=extra_words)

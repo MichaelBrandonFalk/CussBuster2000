@@ -2,6 +2,9 @@ const elements = {
   fileInput: document.getElementById("file-input"),
   dropzone: document.getElementById("dropzone"),
   currentFile: document.getElementById("current-file"),
+  customToggle: document.getElementById("custom-toggle"),
+  customPanel: document.getElementById("custom-panel"),
+  customWords: document.getElementById("custom-words"),
   scanButton: document.getElementById("scan-button"),
   results: document.getElementById("results"),
 };
@@ -61,8 +64,6 @@ const profaneWords = [
   "Chingasos",
   "Bicho",
 ];
-
-const profanePattern = new RegExp(`\\b(?:${profaneWords.map(escapeRegExp).join("|")})\\b`, "gi");
 
 let selectedFile = null;
 
@@ -134,6 +135,15 @@ function loadSubtitle(content) {
   return entries;
 }
 
+function parseCustomWords(raw) {
+  return [...new Set(raw.split(/[\n,]+/).map((part) => part.trim()).filter(Boolean).map((word) => word.toLowerCase()))];
+}
+
+function buildProfanePattern(customWords = []) {
+  const merged = [...new Set([...profaneWords.map((word) => word.toLowerCase()), ...customWords])];
+  return new RegExp(`\\b(?:${merged.map(escapeRegExp).join("|")})\\b`, "gi");
+}
+
 function buildContext(text, word) {
   const words = text.split(/\s+/);
   const lowered = words.map((token) => normalizeToken(token));
@@ -149,10 +159,11 @@ function buildContext(text, word) {
   return contextWords.join(" ");
 }
 
-function scanEntries(entries) {
+function scanEntries(entries, customWords = []) {
+  const pattern = buildProfanePattern(customWords);
   const matches = [];
   for (const entry of entries) {
-    const found = entry.text.matchAll(profanePattern);
+    const found = entry.text.matchAll(pattern);
     for (const match of found) {
       matches.push({
         word: match[0],
@@ -230,7 +241,8 @@ async function runScan() {
 
   const content = await selectedFile.text();
   const entries = loadSubtitle(content);
-  const matches = scanEntries(entries);
+  const customWords = parseCustomWords(elements.customWords.value);
+  const matches = scanEntries(entries, customWords);
   const report = buildReport(selectedFile.name, matches);
   renderResults(selectedFile.name, matches, report);
 }
@@ -262,6 +274,13 @@ elements.scanButton.addEventListener("click", () => {
     console.error(error);
     window.alert(`Scan failed: ${error.message}`);
   });
+});
+
+elements.customToggle.addEventListener("click", () => {
+  elements.customPanel.classList.toggle("hidden");
+  elements.customToggle.textContent = elements.customPanel.classList.contains("hidden")
+    ? "Add Custom Words"
+    : "Hide Custom Words";
 });
 
 updateCurrentFile();

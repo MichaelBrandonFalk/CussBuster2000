@@ -92,6 +92,7 @@ body {
 }
 
 .action,
+.toggle-button,
 .convert-button,
 .download-button {
   display: inline-flex;
@@ -107,6 +108,7 @@ body {
 }
 
 .action:hover,
+.toggle-button:hover,
 .convert-button:hover,
 .download-button:hover {
   transform: translateY(-1px);
@@ -124,6 +126,15 @@ body {
   background: rgba(255, 255, 255, 0.45);
   border-color: var(--line);
   color: var(--ink);
+}
+
+.toggle-button {
+  width: 100%;
+  margin: 0 0 12px;
+  background: rgba(255, 255, 255, 0.55);
+  border-color: var(--line);
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .workspace,
@@ -196,6 +207,36 @@ body {
 .current-file {
   margin: 16px 0 18px;
   min-height: 24px;
+}
+
+.custom-panel {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.custom-panel.hidden {
+  display: none;
+}
+
+.custom-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.custom-textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid rgba(89, 58, 40, 0.18);
+  border-radius: 14px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: inherit;
 }
 
 .convert-button {
@@ -289,4 +330,3 @@ body {
     grid-template-columns: 1fr;
   }
 }
-

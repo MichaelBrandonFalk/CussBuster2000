@@ -39,6 +39,17 @@
 
           <div class="current-file" id="current-file">No file selected.</div>
 
+          <button class="toggle-button" id="custom-toggle" type="button">Add Custom Words</button>
+
+          <div class="custom-panel hidden" id="custom-panel">
+            <label class="custom-label" for="custom-words">Custom flagged words or phrases</label>
+            <textarea
+              id="custom-words"
+              class="custom-textarea"
+              placeholder="Add extra words or phrases with commas or new lines. The built-in list stays hidden."
+            ></textarea>
+          </div>
+
           <button class="convert-button" id="scan-button" type="button">Run Browser Scan</button>
 
           <p class="privacy-note">Files stay local. This page does not upload subtitle content.</p>
@@ -118,4 +129,3 @@
     <script src="./app.js"></script>
   </body>
   </html>
-
