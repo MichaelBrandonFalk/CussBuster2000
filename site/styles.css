@@ -130,11 +130,17 @@ body {
 
 .toggle-button {
   width: 100%;
-  margin: 0 0 12px;
-  background: rgba(255, 255, 255, 0.55);
-  border-color: var(--line);
-  color: var(--ink);
+  margin: 12px 0 0;
+  min-height: 42px;
+  background: linear-gradient(180deg, rgba(255, 247, 234, 0.96), rgba(244, 225, 202, 0.9));
+  border-color: rgba(141, 47, 27, 0.18);
+  color: var(--accent-dark);
+  box-shadow: 0 8px 22px rgba(141, 47, 27, 0.08);
   cursor: pointer;
+}
+
+.toggle-button:hover {
+  box-shadow: 0 12px 28px rgba(141, 47, 27, 0.12);
 }
 
 .workspace,
@@ -210,11 +216,13 @@ body {
 }
 
 .custom-panel {
-  margin-bottom: 14px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.45);
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid rgba(141, 47, 27, 0.14);
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 251, 244, 0.94), rgba(249, 238, 221, 0.88)),
+    repeating-linear-gradient(135deg, rgba(188, 74, 47, 0.025), rgba(188, 74, 47, 0.025) 12px, transparent 12px, transparent 24px);
 }
 
 .custom-panel.hidden {
@@ -227,12 +235,18 @@ body {
   font-weight: 700;
 }
 
+.custom-copy {
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
 .custom-textarea {
   width: 100%;
   min-height: 120px;
   resize: vertical;
   padding: 12px;
-  border: 1px solid rgba(89, 58, 40, 0.18);
+  border: 1px solid rgba(89, 58, 40, 0.14);
   border-radius: 14px;
   background: #fffdf8;
   color: var(--ink);
