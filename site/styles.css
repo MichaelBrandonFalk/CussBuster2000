@@ -151,6 +151,11 @@ body {
   box-shadow: 0 12px 28px rgba(141, 47, 27, 0.12);
 }
 
+.toggle-stack {
+  display: grid;
+  gap: 0;
+}
+
 .workspace,
 .downloads {
   display: grid;
@@ -231,6 +236,10 @@ body {
   background:
     linear-gradient(180deg, rgba(255, 251, 244, 0.94), rgba(249, 238, 221, 0.88)),
     repeating-linear-gradient(135deg, rgba(188, 74, 47, 0.025), rgba(188, 74, 47, 0.025) 12px, transparent 12px, transparent 24px);
+}
+
+.toggle-stack .toggle-button + .custom-panel + .toggle-button {
+  margin-top: 12px;
 }
 
 .custom-panel.hidden {

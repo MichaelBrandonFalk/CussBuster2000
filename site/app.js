@@ -5,6 +5,9 @@ const elements = {
   customToggle: document.getElementById("custom-toggle"),
   customPanel: document.getElementById("custom-panel"),
   customWords: document.getElementById("custom-words"),
+  allowToggle: document.getElementById("allow-toggle"),
+  allowPanel: document.getElementById("allow-panel"),
+  allowWords: document.getElementById("allow-words"),
   scanButton: document.getElementById("scan-button"),
   results: document.getElementById("results"),
 };
@@ -139,8 +142,13 @@ function parseCustomWords(raw) {
   return [...new Set(raw.split(/[\n,]+/).map((part) => part.trim()).filter(Boolean).map((word) => word.toLowerCase()))];
 }
 
-function buildProfanePattern(customWords = []) {
-  const merged = [...new Set([...profaneWords.map((word) => word.toLowerCase()), ...customWords])];
+function buildProfanePattern(customWords = [], allowedWords = []) {
+  const allowed = new Set(allowedWords);
+  const merged = [...new Set([...profaneWords.map((word) => word.toLowerCase()), ...customWords])]
+    .filter((word) => !allowed.has(word));
+  if (!merged.length) {
+    return /$^/g;
+  }
   return new RegExp(`\\b(?:${merged.map(escapeRegExp).join("|")})\\b`, "gi");
 }
 
@@ -159,8 +167,8 @@ function buildContext(text, word) {
   return contextWords.join(" ");
 }
 
-function scanEntries(entries, customWords = []) {
-  const pattern = buildProfanePattern(customWords);
+function scanEntries(entries, customWords = [], allowedWords = []) {
+  const pattern = buildProfanePattern(customWords, allowedWords);
   const matches = [];
   for (const entry of entries) {
     const found = entry.text.matchAll(pattern);
@@ -242,7 +250,8 @@ async function runScan() {
   const content = await selectedFile.text();
   const entries = loadSubtitle(content);
   const customWords = parseCustomWords(elements.customWords.value);
-  const matches = scanEntries(entries, customWords);
+  const allowedWords = parseCustomWords(elements.allowWords.value);
+  const matches = scanEntries(entries, customWords, allowedWords);
   const report = buildReport(selectedFile.name, matches);
   renderResults(selectedFile.name, matches, report);
 }
@@ -281,6 +290,13 @@ elements.customToggle.addEventListener("click", () => {
   elements.customToggle.textContent = elements.customPanel.classList.contains("hidden")
     ? "Add Custom Words"
     : "Hide Custom Words";
+});
+
+elements.allowToggle.addEventListener("click", () => {
+  elements.allowPanel.classList.toggle("hidden");
+  elements.allowToggle.textContent = elements.allowPanel.classList.contains("hidden")
+    ? "Allow Custom Words"
+    : "Hide Allowed Words";
 });
 
 updateCurrentFile();

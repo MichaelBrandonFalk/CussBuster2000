@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 
@@ -64,6 +65,7 @@ PROFANE_WORDS = [
 MASK_CHAR = "*"
 TIMECODE_PATTERN = re.compile(r"(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2}[,\.]\d{3})")
 PROFANE_PATTERN = re.compile(r"\b(?:" + "|".join(map(re.escape, PROFANE_WORDS)) + r")\b", flags=re.IGNORECASE)
+SETTINGS_PATH = Path.home() / ".cussbuster2000-settings.json"
 
 
 @dataclass
@@ -129,7 +131,7 @@ def load_subtitle(content: str) -> list[SubtitleEntry]:
     return entries
 
 
-def parse_custom_words(raw: str | None) -> list[str]:
+def parse_word_list(raw: str | None) -> list[str]:
     if not raw:
         return []
     parts = re.split(r"[\n,]+", raw)
@@ -144,7 +146,30 @@ def parse_custom_words(raw: str | None) -> list[str]:
     return unique
 
 
-def build_profane_pattern(extra_words: list[str] | None = None) -> re.Pattern[str]:
+def load_saved_word_settings() -> tuple[list[str], list[str]]:
+    if not SETTINGS_PATH.exists():
+        return [], []
+    try:
+        payload = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return [], []
+    custom_words = parse_word_list(",".join(payload.get("custom_words", [])))
+    allowed_words = parse_word_list(",".join(payload.get("allowed_words", [])))
+    return custom_words, allowed_words
+
+
+def save_word_settings(custom_words: list[str], allowed_words: list[str]) -> None:
+    payload = {
+        "custom_words": custom_words,
+        "allowed_words": allowed_words,
+    }
+    SETTINGS_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def build_profane_pattern(
+    extra_words: list[str] | None = None,
+    allowed_words: list[str] | None = None,
+) -> re.Pattern[str]:
     merged: list[str] = []
     seen: set[str] = set()
     for word in [*PROFANE_WORDS, *(extra_words or [])]:
@@ -152,7 +177,12 @@ def build_profane_pattern(extra_words: list[str] | None = None) -> re.Pattern[st
         if key not in seen:
             seen.add(key)
             merged.append(word)
-    return re.compile(r"\b(?:" + "|".join(map(re.escape, merged)) + r")\b", flags=re.IGNORECASE)
+
+    blocked = {word.lower() for word in allowed_words or []}
+    filtered = [word for word in merged if word.lower() not in blocked]
+    if not filtered:
+        return re.compile(r"$^")
+    return re.compile(r"\b(?:" + "|".join(map(re.escape, filtered)) + r")\b", flags=re.IGNORECASE)
 
 
 def build_context(text: str, word: str) -> str:
@@ -172,8 +202,12 @@ def build_context(text: str, word: str) -> str:
     return " ".join(context_words)
 
 
-def scan_entries(entries: list[SubtitleEntry], extra_words: list[str] | None = None) -> list[Match]:
-    pattern = build_profane_pattern(extra_words)
+def scan_entries(
+    entries: list[SubtitleEntry],
+    extra_words: list[str] | None = None,
+    allowed_words: list[str] | None = None,
+) -> list[Match]:
+    pattern = build_profane_pattern(extra_words, allowed_words)
     matches: list[Match] = []
     for entry in entries:
         for found in pattern.finditer(entry.text):
@@ -204,14 +238,19 @@ def scan_content(
     content: str,
     source_name: str = "subtitle file",
     extra_words: list[str] | None = None,
+    allowed_words: list[str] | None = None,
 ) -> tuple[list[SubtitleEntry], list[Match], str]:
     entries = load_subtitle(content)
-    matches = scan_entries(entries, extra_words=extra_words)
+    matches = scan_entries(entries, extra_words=extra_words, allowed_words=allowed_words)
     report = build_text_report(source_name, matches)
     return entries, matches, report
 
 
-def scan_file(path: str | Path, extra_words: list[str] | None = None) -> tuple[list[SubtitleEntry], list[Match], str]:
+def scan_file(
+    path: str | Path,
+    extra_words: list[str] | None = None,
+    allowed_words: list[str] | None = None,
+) -> tuple[list[SubtitleEntry], list[Match], str]:
     source = Path(path)
     content = source.read_text(encoding="utf-8", errors="ignore")
-    return scan_content(content, source.name, extra_words=extra_words)
+    return scan_content(content, source.name, extra_words=extra_words, allowed_words=allowed_words)

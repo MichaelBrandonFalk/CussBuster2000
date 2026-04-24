@@ -4,7 +4,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from .core import parse_custom_words, scan_file
+from .core import load_saved_word_settings, parse_word_list, save_word_settings, scan_file
 
 
 class CussBusterApp:
@@ -18,6 +18,8 @@ class CussBusterApp:
         self.last_report = ""
         self.status = tk.StringVar(value="Choose a subtitle file to scan.")
         self.custom_words_visible = False
+        self.allowed_words_visible = False
+        self.saved_custom_words, self.saved_allowed_words = load_saved_word_settings()
 
         self._build_styles()
         self._build_layout()
@@ -43,8 +45,13 @@ class CussBusterApp:
         ttk.Label(header, text="Cuss Buster 2000", style="Title.TLabel").pack(anchor="w")
         ttk.Label(
             header,
-            text="Scan subtitle files and generate a masked report of flagged language.",
+            text=(
+                "This tool uses a custom list to flag words specified by the client. "
+                "Add words, allow flagged words, or save your changes for all future sessions."
+            ),
             style="Body.TLabel",
+            wraplength=820,
+            justify="left",
         ).pack(anchor="w", pady=(6, 18))
 
         top = ttk.Frame(shell, style="App.TFrame")
@@ -62,8 +69,19 @@ class CussBusterApp:
         ttk.Button(button_row, text="Choose File", command=self.pick_file, style="Accent.TButton").pack(side="left")
         ttk.Button(button_row, text="Run Scan", command=self.run_scan).pack(side="left", padx=(8, 0))
         ttk.Button(button_row, text="Save Report", command=self.save_report).pack(side="left", padx=(8, 0))
-        self.custom_button = ttk.Button(button_row, text="Add Custom Words", command=self.toggle_custom_words)
-        self.custom_button.pack(side="left", padx=(8, 0))
+
+        options_row = ttk.Frame(file_card, style="Card.TFrame")
+        options_row.pack(fill="x", pady=(12, 0))
+        self.custom_button = ttk.Button(options_row, text="Add Custom Words", command=self.toggle_custom_words)
+        self.custom_button.pack(side="left")
+        self.allow_button = ttk.Button(options_row, text="Allow Custom Words", command=self.toggle_allowed_words)
+        self.allow_button.pack(side="left", padx=(8, 0))
+        self.save_session_button = ttk.Button(
+            options_row,
+            text="Save Changes For All Sessions",
+            command=self.save_changes_for_all_sessions,
+        )
+        self.save_session_button.pack(side="left", padx=(8, 0))
 
         self.custom_card = ttk.Frame(file_card, padding=12, style="Card.TFrame")
         ttk.Label(self.custom_card, text="Custom Flagged Words", style="CardTitle.TLabel").pack(anchor="w")
@@ -85,13 +103,38 @@ class CussBusterApp:
             highlightbackground="#dcc9b7",
         )
         self.custom_words_box.pack(fill="x")
+        if self.saved_custom_words:
+            self.custom_words_box.insert("1.0", "\n".join(self.saved_custom_words))
+
+        self.allowed_card = ttk.Frame(file_card, padding=12, style="Card.TFrame")
+        ttk.Label(self.allowed_card, text="Allowed Custom Words", style="CardTitle.TLabel").pack(anchor="w")
+        ttk.Label(
+            self.allowed_card,
+            text="Add words or phrases that should be removed from the current flagged list.",
+            style="Body.TLabel",
+            wraplength=520,
+            justify="left",
+        ).pack(anchor="w", pady=(4, 8))
+        self.allowed_words_box = tk.Text(
+            self.allowed_card,
+            height=5,
+            wrap="word",
+            bg="#fffdf8",
+            fg="#1d120f",
+            borderwidth=0,
+            highlightthickness=1,
+            highlightbackground="#dcc9b7",
+        )
+        self.allowed_words_box.pack(fill="x")
+        if self.saved_allowed_words:
+            self.allowed_words_box.insert("1.0", "\n".join(self.saved_allowed_words))
 
         stats_card = ttk.Frame(top, padding=16, style="Card.TFrame")
         stats_card.pack(side="left", fill="y", padx=(16, 0))
         ttk.Label(stats_card, text="Quick Notes", style="CardTitle.TLabel").pack(anchor="w")
         ttk.Label(
             stats_card,
-            text="Reports show masked matches, timecodes, and local context from the subtitle line.",
+            text="Reports show masked matches, timecodes, local context, and respect both added and allowed word lists.",
             style="Body.TLabel",
             wraplength=220,
             justify="left",
@@ -131,8 +174,13 @@ class CussBusterApp:
             messagebox.showwarning("No file", "Choose a .srt or .vtt file first.")
             return
         try:
-            custom_words = parse_custom_words(self.custom_words_box.get("1.0", "end"))
-            _, matches, report = scan_file(self.selected_file, extra_words=custom_words)
+            custom_words = parse_word_list(self.custom_words_box.get("1.0", "end"))
+            allowed_words = parse_word_list(self.allowed_words_box.get("1.0", "end"))
+            _, matches, report = scan_file(
+                self.selected_file,
+                extra_words=custom_words,
+                allowed_words=allowed_words,
+            )
         except Exception as exc:
             messagebox.showerror("Scan failed", str(exc))
             return
@@ -140,7 +188,9 @@ class CussBusterApp:
         self.last_report = report
         self.report_box.delete("1.0", "end")
         self.report_box.insert("1.0", report)
-        self.status.set(f"Scan complete. Matches found: {len(matches)}. Custom words: {len(custom_words)}.")
+        self.status.set(
+            f"Scan complete. Matches: {len(matches)}. Added words: {len(custom_words)}. Allowed words: {len(allowed_words)}."
+        )
 
     def save_report(self) -> None:
         if not self.last_report:
@@ -168,6 +218,24 @@ class CussBusterApp:
         else:
             self.custom_card.pack_forget()
             self.custom_button.configure(text="Add Custom Words")
+
+    def toggle_allowed_words(self) -> None:
+        self.allowed_words_visible = not self.allowed_words_visible
+        if self.allowed_words_visible:
+            self.allowed_card.pack(fill="x", pady=(12, 0))
+            self.allow_button.configure(text="Hide Allowed Words")
+        else:
+            self.allowed_card.pack_forget()
+            self.allow_button.configure(text="Allow Custom Words")
+
+    def save_changes_for_all_sessions(self) -> None:
+        custom_words = parse_word_list(self.custom_words_box.get("1.0", "end"))
+        allowed_words = parse_word_list(self.allowed_words_box.get("1.0", "end"))
+        save_word_settings(custom_words, allowed_words)
+        self.status.set(
+            f"Saved {len(custom_words)} added words and {len(allowed_words)} allowed words for future sessions."
+        )
+        messagebox.showinfo("Saved", "Custom word settings were saved for all future sessions.")
 
 
 def launch_gui() -> None:

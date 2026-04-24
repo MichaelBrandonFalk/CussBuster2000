@@ -19,9 +19,9 @@
           Upload an <code>.srt</code> or <code>.vtt</code> file, scan it in the browser, and download a masked report.
         </p>
         <p class="hero-note">
-          This tool uses a custom list to flag words specified by the client. If you would like different words
-          flagged, you can download the app and adjust the script. If you want to just add specific words to the list,
-          click <strong>Add Custom Words</strong>.
+          This tool uses a custom list to flag words specified by the client. If you want to add specific words to the
+          list, you can click <strong>Add Custom Words</strong>. If you want to allow certain words that are currently
+          flagged, you can click <strong>Allow Custom Words</strong>.
         </p>
         <div class="hero-actions">
           <a class="action primary" href="https://github.com/MichaelBrandonFalk/CussBuster2000/releases/latest">Open Latest Release</a>
@@ -46,16 +46,34 @@
 
           <button class="convert-button" id="scan-button" type="button">Run Browser Scan</button>
 
-          <button class="toggle-button" id="custom-toggle" type="button">Add Custom Words</button>
+          <div class="toggle-stack">
+            <button class="toggle-button" id="custom-toggle" type="button">Add Custom Words</button>
 
-          <div class="custom-panel hidden" id="custom-panel">
-            <label class="custom-label" for="custom-words">Custom flagged words or phrases</label>
-            <p class="custom-copy">Add extra words or phrases with commas or new lines. The built-in list stays hidden.</p>
-            <textarea
-              id="custom-words"
-              class="custom-textarea"
-              placeholder="Example: nebula, crud, very bad phrase"
-            ></textarea>
+            <div class="custom-panel hidden" id="custom-panel">
+              <label class="custom-label" for="custom-words">Custom flagged words or phrases</label>
+              <p class="custom-copy">
+                Add extra words or phrases with commas or new lines. The built-in list stays hidden.
+              </p>
+              <textarea
+                id="custom-words"
+                class="custom-textarea"
+                placeholder="Example: nebula, crud, very bad phrase"
+              ></textarea>
+            </div>
+
+            <button class="toggle-button" id="allow-toggle" type="button">Allow Custom Words</button>
+
+            <div class="custom-panel hidden" id="allow-panel">
+              <label class="custom-label" for="allow-words">Allowed custom words or phrases</label>
+              <p class="custom-copy">
+                Add words or phrases that should be removed from the current flagged list.
+              </p>
+              <textarea
+                id="allow-words"
+                class="custom-textarea"
+                placeholder="Example: dang, heck, approved phrase"
+              ></textarea>
+            </div>
           </div>
 
           <p class="privacy-note">Files stay local. This page does not upload subtitle content.</p>
