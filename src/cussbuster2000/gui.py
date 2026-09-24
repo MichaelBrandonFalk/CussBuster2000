@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from importlib import resources
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -22,7 +23,17 @@ class CussBusterApp:
         self.saved_custom_words, self.saved_allowed_words = load_saved_word_settings()
 
         self._build_styles()
+        self._set_window_icon()
         self._build_layout()
+
+    def _set_window_icon(self) -> None:
+        try:
+            icon_path = resources.files("cussbuster2000").joinpath("assets/cussbuster-2000-icon-256.png")
+            with resources.as_file(icon_path) as resolved_icon:
+                self.window_icon = tk.PhotoImage(file=str(resolved_icon))
+            self.root.iconphoto(True, self.window_icon)
+        except Exception:
+            self.window_icon = None
 
     def _build_styles(self) -> None:
         style = ttk.Style()

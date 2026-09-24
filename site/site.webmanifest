@@ -1,0 +1,21 @@
+{
+  "name": "Cuss Buster 2000",
+  "short_name": "Cuss Buster",
+  "description": "Scan subtitle files for flagged language in your browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6efe6",
+  "theme_color": "#f6efe6",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
