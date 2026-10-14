@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cussbuster2000"
-version = "1.0.0"
+version = "1.0.3"
 description = "Cross-platform subtitle profanity checker for SRT and VTT files"
 readme = "README.md"
 requires-python = ">=3.10"
