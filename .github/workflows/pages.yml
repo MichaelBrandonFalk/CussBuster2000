@@ -5,8 +5,12 @@ on:
     branches: ["main"]
     paths:
       - "site/**"
+      - "scripts/sweet_suite_release.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build Release Assets"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -26,6 +31,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Stage verified desktop manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/sweet_suite_release.py pages
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

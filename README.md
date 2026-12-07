@@ -68,7 +68,14 @@ application menu for the current user.
 
 To publish a new release:
 
-1. Push the repo to GitHub.
-2. Create a tag like `v1.0.0` and push it.
-3. The release workflow will attach macOS, Windows, Linux Mint `.deb`, and portable Linux builds to the GitHub release.
+1. Update the version in `pyproject.toml` and push the change.
+2. Push a matching tag, for example `v1.0.4` for version `1.0.4`.
+3. The release workflow verifies the packages and attaches them to the GitHub release. It hashes the public downloads and attaches the verified Sweet Suite manifest. GitHub Pages publishes the latest verified record for each desktop build.
+
+The Sweet Suite app ID is `cussbuster2000`. The manifest is published at
+[sweet-suite-release.json](https://michaelbrandonfalk.github.io/CussBuster2000/sweet-suite-release.json).
+
+- macOS ships as `Cuss Buster 2000.app` with bundle ID `org.brandonfalk.SrtProfanityChecker`. Older PyInstaller releases used `Cuss Buster 2000` as the bundle ID. The original bundle used the display name `Srt Profanity Checker`.
+- Windows ships `Cuss Buster 2000.exe` and `app-version.json` at the ZIP root. Detect it through the executable's product metadata or the sidecar. The portable package has no uninstall registry entry.
+- Linux retains the DEB package name `cussbuster2000` and the menu name `Cuss Buster 2000`. The portable archive includes `app/app-version.json` beside the binary. The optional per-user install copies both into `~/.local/opt/cussbuster2000/app/`. The DEB exposes its version through dpkg.
 

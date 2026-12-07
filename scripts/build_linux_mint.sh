@@ -4,8 +4,9 @@ set -euo pipefail
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
-VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' pyproject.toml | head -n 1)
-ARCH=$(dpkg --print-architecture 2>/dev/null || printf 'amd64')
+VERSION=$(python3 scripts/package_metadata.py version)
+ARCH=$(dpkg --print-architecture)
+test "$ARCH" = amd64
 PACKAGE_ROOT="$ROOT_DIR/dist/CussBuster2000-linux-x64"
 PORTABLE_ARCHIVE="$ROOT_DIR/dist/CussBuster2000-linux-x64.tar.gz"
 DEB_ROOT="$ROOT_DIR/build/cussbuster2000-deb"
@@ -24,6 +25,7 @@ pyinstaller --noconfirm --windowed --onedir \
 rm -rf "$PACKAGE_ROOT" "$DEB_ROOT" "$PORTABLE_ARCHIVE" "$DEB_PATH"
 mkdir -p "$PACKAGE_ROOT"
 cp -R "$ROOT_DIR/dist/Cuss Buster 2000" "$PACKAGE_ROOT/app"
+python3 scripts/package_metadata.py portable "$PACKAGE_ROOT/app/app-version.json"
 cp packaging/linux/cussbuster2000 packaging/linux/cussbuster2000.desktop \
   packaging/linux/install.sh packaging/linux/uninstall.sh "$PACKAGE_ROOT/"
 cp assets/cussbuster-2000-icon-256.png "$PACKAGE_ROOT/cussbuster2000.png"
@@ -36,7 +38,7 @@ mkdir -p \
   "$DEB_ROOT/usr/bin" \
   "$DEB_ROOT/usr/share/applications" \
   "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
-cp -R "$ROOT_DIR/dist/Cuss Buster 2000/." "$DEB_ROOT/opt/cussbuster2000/app/"
+cp -R "$PACKAGE_ROOT/app/." "$DEB_ROOT/opt/cussbuster2000/app/"
 cp packaging/linux/cussbuster2000 "$DEB_ROOT/opt/cussbuster2000/cussbuster2000"
 cp packaging/linux/cussbuster2000.desktop "$DEB_ROOT/usr/share/applications/cussbuster2000.desktop"
 cp assets/cussbuster-2000-icon-256.png \

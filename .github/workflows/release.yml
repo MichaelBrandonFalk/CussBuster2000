@@ -10,7 +10,18 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(python scripts/package_metadata.py version)"
+
   build-macos:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -18,9 +29,11 @@ jobs:
           - runner: macos-15
             platform_name: macOS Apple Silicon
             asset_name: CussBuster2000-macos-arm64.zip
+            arch: arm64
           - runner: macos-15-intel
             platform_name: macOS Intel
             asset_name: CussBuster2000-macos-intel.zip
+            arch: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
@@ -38,11 +51,22 @@ jobs:
 
       - name: Build app bundle
         run: |
-          pyinstaller --noconfirm --windowed --onedir --name "Cuss Buster 2000" --icon Contents/Resources/AppIcon.icns --paths src app.py
+          python -m PyInstaller --noconfirm scripts/macos.spec
 
       - name: Archive app bundle
         run: |
           ditto -c -k --sequesterRsrc --keepParent "dist/Cuss Buster 2000.app" "dist/${{ matrix.asset_name }}"
+
+      - name: Verify archived app
+        run: |
+          ditto -x -k "dist/${{ matrix.asset_name }}" build/verify
+          app="build/verify/Cuss Buster 2000.app"
+          plist="$app/Contents/Info.plist"
+          version=$(python scripts/package_metadata.py version)
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = org.brandonfalk.SrtProfanityChecker
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = "$version"
+          test "$(lipo -archs "$app/Contents/MacOS/Cuss Buster 2000")" = "${{ matrix.arch }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -57,6 +81,7 @@ jobs:
           files: dist/${{ matrix.asset_name }}
 
   build-windows:
+    needs: version
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -67,19 +92,25 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install pyinstaller
+      - name: Build portable ZIP
+        shell: cmd
+        run: scripts\build_windows.bat
 
-      - name: Build executable
-        run: |
-          pyinstaller --noconfirm --windowed --onefile --name "Cuss Buster 2000" --paths src app.py
-
-      - name: Zip build
+      - name: Verify archived executable
         shell: pwsh
         run: |
-          Compress-Archive -Path 'dist/Cuss Buster 2000.exe' -DestinationPath 'dist/CussBuster2000-windows-x64.zip'
+          Expand-Archive dist/CussBuster2000-windows-x64.zip build/verify
+          $version = python scripts/package_metadata.py version
+          $exe = Get-Item 'build/verify/Cuss Buster 2000.exe'
+          $metadata = Get-Content build/verify/app-version.json -Raw | ConvertFrom-Json
+          if ($exe.VersionInfo.ProductVersion -cne $version -or
+              $exe.VersionInfo.ProductName -cne 'Cuss Buster 2000' -or
+              $metadata.appId -cne 'cussbuster2000' -or $metadata.version -cne $version) {
+            throw 'Windows version metadata mismatch'
+          }
+          $bytes = [IO.File]::ReadAllBytes($exe.FullName)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3c)
+          if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) { throw 'Expected Windows x64' }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -94,6 +125,7 @@ jobs:
           files: dist/CussBuster2000-windows-x64.zip
 
   build-linux-mint:
+    needs: version
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
@@ -107,12 +139,34 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk
+          sudo apt-get install -y python3-tk xvfb
 
       - name: Build Linux Mint packages
         run: |
           chmod +x scripts/build_linux_mint.sh packaging/linux/cussbuster2000 packaging/linux/install.sh packaging/linux/uninstall.sh
           scripts/build_linux_mint.sh
+
+      - name: Verify both Linux packages
+        run: |
+          version=$(python scripts/package_metadata.py version)
+          deb="dist/cussbuster2000_${version}_amd64.deb"
+          test "$(dpkg-deb -f "$deb" Package)" = cussbuster2000
+          test "$(dpkg-deb -f "$deb" Version)" = "$version"
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          sudo apt-get install -y "$PWD/$deb"
+          test "$(dpkg-query -W -f='${Version}' cussbuster2000)" = "$version"
+          mkdir -p build/verify
+          tar -xzf dist/CussBuster2000-linux-x64.tar.gz -C build/verify
+          python scripts/package_metadata.py portable build/verify/expected.json
+          for root in /opt/cussbuster2000 build/verify/CussBuster2000-linux-x64; do
+            cmp build/verify/expected.json "$root/app/app-version.json"
+            file "$root/app/Cuss Buster 2000" | grep 'ELF 64-bit.*x86-64'
+          done
+          for launcher in /usr/bin/cussbuster2000 build/verify/CussBuster2000-linux-x64/cussbuster2000; do
+            status=0
+            xvfb-run -a timeout 5s "$launcher" || status=$?
+            test "$status" = 124
+          done
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -129,4 +183,26 @@ jobs:
           files: |
             dist/CussBuster2000-linux-x64.tar.gz
             dist/cussbuster2000_*_amd64.deb
+
+  release-manifest:
+    needs: [build-macos, build-windows, build-linux-mint]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: verified
+          merge-multiple: true
+      - name: Hash and verify public downloads
+        run: python scripts/sweet_suite_release.py release
+      - name: Attach verified manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" sweet-suite-release.json
 
